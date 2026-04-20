@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asset Barcode Sticker Printer</title>
+    <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-logo-wrap">
+                <img src="static/ist.png" alt="IST Logo" class="header-logo">
+            </div>
+            <div class="header-title">
+                <h2>ASSET BARCODE STICKER PRINTER</h2>
+            </div>
+            <div class="header-dev-wrap">
+                <button type="button" class="dev-love-btn" id="devLoveBtn" onclick="toggleDeveloperInfo()" aria-expanded="false" aria-controls="headerDevInfo" title="Developer Info">
+                    → ❤ ←
+                </button>
+                <div class="header-dev" id="headerDevInfo">
+                    <strong>Developed By:</strong><br>
+                    Engr. Md. Hadisur Rahman<br>
+                    BSc (BUBT), MSc (JU)<br>
+                    IT Officer<br>
+                    The Ibn Sina Trust<br>
+                    Staff ID: 18580<br>
+                    Email: <a href="mailto:hadisurn@gmail.com">hadisurn@gmail.com</a><br>
+                    Mobile: <a href="https://wa.me/qr/5EWIRIML57KOH1">01521744196 (WhatsApp)</a><br>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content">
+            <!-- Left Column -->
+            <div class="section">
+                <h2>📁 ফাইল</h2>
+                
+                <div class="form-group">
+                    <label for="fileInput">Fixed Asset Register Report এর CSV বা Excel ফাইল আপলোড করুন:</label>
+                    <input type="file" id="fileInput" accept=".csv,.xlsx,.xls">
+                </div>
+                
+                <div id="stats" class="stats" style="display: none;">
+                    <div class="stat-card">
+                        <div class="stat-label">মোট অ্যাসেট</div>
+                        <div class="stat-value" id="totalRows">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">নির্বাচিত</div>
+                        <div class="stat-value" id="selectedCount">0</div>
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="btn-secondary btn-small" onclick="selectAll()">✅ সবগুলো নির্বাচন করুন</button>
+                    <button class="btn-secondary btn-small" onclick="deselectAll()">❌ সবগুলো বাতিল করুন</button>
+                    <button class="btn-success" onclick="printSelected()" style="flex: 1;">🖨️ প্রিন্ট করুন</button>
+                </div>
+
+                <div id="fileStatus" class="status-message"></div>
+            </div>
+            
+            <!-- Right Column -->
+            <div class="section">
+                <h2>👁️ বারকোড স্টিকার</h2>
+                
+                <div id="previewSection" class="preview-section">
+                    <div class="empty-state">
+                        <p>বারকোড স্টিকার দেখার জন্য অ্যাসেট লিস্টের 👁️ (Preview) আইকনে ক্লিক করুন।</p>
+                    </div>
+                </div>
+                
+                <div id="loadingPreview" class="loading">
+                    <div class="spinner"></div>
+                    <p>বারকোড স্টিকার তৈরি হচ্ছে...</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Data Table -->
+        <div style="padding: 0 30px 30px;">
+            <h2 style="color: #333; font-size: 1.5em; border-bottom: 3px solid #667eea; padding-bottom: 10px; margin-bottom: 20px;">📊 অ্যাসেট ডেটা টেবিল</h2>
+            
+            <div style="display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; align-items: center;">
+                <div style="position: relative; min-width: 220px;">
+                    <button id="columnFilterButton" class="btn-secondary" style="width: 100%; text-align: left; padding: 12px;"
+                            onclick="toggleColumnDropdown()">
+                        🔎 সার্চ কলাম: <span id="columnFilterLabel">All</span>
+                    </button>
+                    <div id="columnFilterDropdown" style="display: none; position: absolute; z-index: 20; background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 10px; width: 100%; box-shadow: 0 10px 20px rgba(0,0,0,0.12); max-height: 260px; overflow-y: auto;">
+                        <label style="display: flex; gap: 8px; align-items: center; padding: 6px 4px;">
+                            <input type="checkbox" id="columnAllCheckbox" checked onchange="toggleAllColumns(this)"> All
+                        </label>
+                        <div id="columnFilterOptions"></div>
+                    </div>
+                </div>
+                <input type="text" id="searchInput" placeholder="🔍 সার্চ করুন..." 
+                       style="flex: 1; min-width: 250px; padding: 12px; border: 2px solid #ddd; border-radius: 6px; font-size: 1em;"
+                       onkeyup="filterTable()">
+                <button class="btn-secondary" onclick="clearSearch()" style="padding: 12px 20px;">❌ সার্চ ক্লিয়ার</button>
+            </div>
+            
+            <div id="tableWrapper" class="table-wrapper" style="display: none;">
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">
+                                <input type="checkbox" id="selectAllCheckbox" title="সব নির্বাচন করুন" onchange="toggleSelectAll()">
+                            </th>
+                            <th style="width: 60px;">Preview</th>
+                            <th>Asset Code</th>
+                            <th>Description of Asset</th>
+                            <th>PO No</th>
+                            <th>PO Date</th>
+                            <th>Requisition No</th>
+                            <th>Requisition Date</th>
+                            <th>Source</th>
+                            <th>Purchase Rate</th>
+                            <th>Location</th>
+                            <th>Room No</th>
+                            <th>Businessunit</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                    </tbody>
+                </table>
+            </div>
+            
+            <div id="noDataMessage" class="empty-state" style="padding: 60px 20px;">
+                <p>আপনার ডেটা এখানে প্রদর্শিত হবে।</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <script>
+        let allData = [];
+        let selectedRows = new Set();
+        let searchableColumns = [];
+        let selectedColumns = new Set(['ALL']);
+        let totalAssetRows = 0;
+        let developerInfoTimer = null;
+        const searchColumnConfig = [
+            { key: 'Asset Code', label: 'Asset Code' },
+            { key: 'Description of Asset', label: 'Description of Asset' },
+            { key: 'PO No', label: 'PO No' },
+            { key: 'PODate', label: 'PO Date' },
+            { key: 'PO Date', label: 'PO Date' },
+            { key: 'Requisition No', label: 'Requisition No' },
+            { key: 'Requisition Date', label: 'Requisition Date' },
+            { key: 'Source', label: 'Source' },
+            { key: 'Purchase Rate', label: 'Purchase Rate' },
+            { key: 'Location', label: 'Location' },
+            { key: 'Room No', label: 'Room No' },
+            { key: 'Businessunit', label: 'Businessunit' },
+        ];
+        
+        // File upload handler
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            showStatus('ফাইল পড়া হচ্ছে...', 'info');
+            
+            const fileName = file.name.toLowerCase();
+            
+            if (fileName.endsWith('.csv')) {
+                // Parse CSV file
+                Papa.parse(file, {
+                    header: true,
+                    skipEmptyLines: true,
+                    complete: function(results) {
+                        processData(results.data);
+                    },
+                    error: function(error) {
+                        showStatus('ত্রুটি: ' + error.message, 'error');
+                    }
+                });
+            } else if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
+                // Parse Excel file
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, {type: 'array'});
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                        processData(jsonData);
+                    } catch (error) {
+                        showStatus('ত্রুটি: ' + error.message, 'error');
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            } else {
+                showStatus('ত্রুটি: শুধুমাত্র CSV বা Excel ফাইল আপলোড করুন', 'error');
+            }
+        });
+        
+        function processData(rows) {
+            // Clean data - replace null/undefined with empty strings
+            allData = rows.map(row => {
+                const cleanRow = {};
+                for (let key in row) {
+                    cleanRow[key] = (row[key] !== null && row[key] !== undefined) ? String(row[key]) : '';
+                }
+                return cleanRow;
+            });
+            totalAssetRows = allData.length;
+            
+            const columns = allData.length > 0 ? Object.keys(allData[0]) : [];
+            
+            loadTableData({
+                total_rows: allData.length,
+                columns: columns,
+                rows: allData
+            });
+            
+            showStatus(`আপলোড সফল! ${allData.length} টি অ্যাসেট লোড হয়েছে।`, 'success');
+            document.getElementById('totalRows').textContent = allData.length;
+            document.getElementById('stats').style.display = 'grid';
+        }
+        
+        function loadTableData(data) {
+            const tbody = document.getElementById('tableBody');
+            const tableWrapper = document.getElementById('tableWrapper');
+            const noDataMessage = document.getElementById('noDataMessage');
+            
+            tbody.innerHTML = '';
+            selectedRows.clear();
+            document.getElementById('selectedCount').textContent = '0';
+            document.getElementById('selectAllCheckbox').checked = false;
+            
+            if (data.rows.length === 0) {
+                tableWrapper.style.display = 'none';
+                noDataMessage.style.display = 'block';
+                updateResultCount();
+                return;
+            }
+            
+            tableWrapper.style.display = 'block';
+            noDataMessage.style.display = 'none';
+            
+            const allowed = searchColumnConfig.filter(cfg => (data.columns || []).includes(cfg.key));
+            searchableColumns = allowed;
+            initColumnFilter(searchableColumns);
+
+            data.rows.forEach((row, index) => {
+                const tr = document.createElement('tr');
+                tr.className = 'data-row';
+                tr.dataset.index = index;
+                
+                const poDate = row['PODate'] || row['PO Date'] || '-';
+                
+                tr.innerHTML = `
+                    <td>
+                        <input type="checkbox" class="row-checkbox" data-index="${index}" title="নির্বাচন করুন" onchange="updateSelectedCount()">
+                    </td>
+                    <td style="text-align: center;">
+                        <button class="btn-secondary btn-small" onclick="previewRow(${index})" title="বারকোড স্টিকার দেখুন">👁️</button>
+                    </td>
+                    <td data-searchable="${row['Asset Code'] || '-'}" data-col="Asset Code">${row['Asset Code'] || '-'}</td>
+                    <td data-searchable="${row['Description of Asset'] || '-'}" data-col="Description of Asset">${row['Description of Asset'] || '-'}</td>
+                    <td data-searchable="${row['PO No'] || '-'}" data-col="PO No">${row['PO No'] || '-'}</td>
+                    <td data-searchable="${poDate}" data-col="PODate">${poDate}</td>
+                    <td data-searchable="${row['Requisition No'] || '-'}" data-col="Requisition No">${row['Requisition No'] || '-'}</td>
+                    <td data-searchable="${row['Requisition Date'] || '-'}" data-col="Requisition Date">${row['Requisition Date'] || '-'}</td>
+                    <td data-searchable="${row['Source'] || '-'}" data-col="Source">${row['Source'] || '-'}</td>
+                    <td data-searchable="${row['Purchase Rate'] || '-'}" data-col="Purchase Rate">${row['Purchase Rate'] || '-'}</td>
+                    <td data-searchable="${row['Location'] || '-'}" data-col="Location">${row['Location'] || '-'}</td>
+                    <td data-searchable="${row['Room No'] || '-'}" data-col="Room No">${row['Room No'] || '-'}</td>
+                    <td data-searchable="${row['Businessunit'] || '-'}" data-col="Businessunit">${row['Businessunit'] || '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            updateResultCount();
+        }
+        
+        async function previewRow(index) {
+            const preview = document.getElementById('previewSection');
+            const loading = document.getElementById('loadingPreview');
+            
+            // Show loading only if preview is empty
+            if (!preview.querySelector('.preview-image')) {
+                loading.style.display = 'block';
+            }
+            
+            try {
+                const row = allData[index];
+                const imageDataUrl = await createBarcodeSticker(row, 170, 132, 20);
+                const assetCode = String(row['Asset Code'] || 'asset');
+                
+                loading.style.display = 'none';
+                preview.innerHTML = `
+                    <div style="position: relative; display: inline-block;">
+                        <img src="${imageDataUrl}" class="preview-image" alt="Barcode Preview">
+                        <button onclick="saveStickerImage('${imageDataUrl}', '${assetCode}')" 
+                                title="ডাউনলোড করুন"
+                                style="position: absolute; top: 2px; right: 2px; background: transparent; border: none; font-size: 25px; cursor: pointer; transition: all 0.3s; padding: 0; display: flex; align-items: center; justify-content: center;"
+                                onmouseover="this.style.transform='scale(1.2)'"
+                                onmouseout="this.style.transform='scale(1)'">
+                            💾
+                        </button>
+                    </div>
+                `;
+            } catch (error) {
+                loading.style.display = 'none';
+                preview.innerHTML = `<div class="empty-state"><p>Error: ${error.message}</p></div>`;
+            }
+        }
+        
+        function saveStickerImage(imageDataUrl, assetCode) {
+            // Create a temporary download link
+            const link = document.createElement('a');
+            link.href = imageDataUrl;
+            link.download = `${assetCode}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showStatus(`✓ ${assetCode} বারকোড স্টিকার টি ডাউনলোড হয়েছে।`, 'success');
+        }
+        
+        function createBarcodeSticker(row, width, height, scale) {
+            return new Promise((resolve, reject) => {
+                try {
+                    // Extract fields
+                    const assetCode = String(row['Asset Code'] || '');
+                    const description = String(row['Description of Asset'] || '');
+                    const poNo = String(row['PO No'] || '');
+                    const poDate = String(row['PODate'] || row['PO Date'] || '');
+                    const reqNo = String(row['Requisition No'] || '');
+                    const reqDate = String(row['Requisition Date'] || '');
+                    const source = String(row['Source'] || '');
+                    const location = String(row['Location'] || '');
+                    const roomNo = String(row['Room No'] || '');
+                    const businessUnit = String(row['Businessunit'] || '');
+                    
+                    // Create canvas
+                    const canvas = document.createElement('canvas');
+                    const baseW = Math.floor(width * scale);
+                    const baseH = Math.floor(height * scale);
+                    canvas.width = baseW;
+                    canvas.height = baseH;
+                    const ctx = canvas.getContext('2d');
+                    
+                    // Fill white background
+                    ctx.fillStyle = 'white';
+                    ctx.fillRect(0, 0, baseW, baseH);
+                    
+                    // Generate QR code
+                    const qrData = `${description}\n${assetCode}`;
+                    const qrSize = 40 * scale;
+                    const tempDiv = document.createElement('div');
+                    tempDiv.style.width = qrSize + 'px';
+                    tempDiv.style.height = qrSize + 'px';
+                    
+                    const qr = new QRCode(tempDiv, {
+                        text: qrData,
+                        width: qrSize,
+                        height: qrSize,
+                        colorDark: '#000000',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                    
+                    // Wait for QR code to render
+                    setTimeout(() => {
+                        const qrImg = tempDiv.querySelector('img');
+                        
+                        // QR code padding
+                        const qrPadding = 5 * scale;
+                        
+                        if (qrImg) {
+                            // Draw QR code with padding on left and top
+                            ctx.drawImage(qrImg, qrPadding, qrPadding, qrSize, qrSize);
+                        }
+                        
+                        // Draw text
+                        ctx.fillStyle = 'black';
+                        
+                        const xStart = qrPadding + qrSize + (7 * scale);
+                        let yPos = qrPadding + (1 * scale);
+                        const lineHeight = 11.5 * scale;
+                        
+                        // Bold font for Asset No
+                        ctx.font = `bold ${11 * scale}px Arial`;
+                        yPos += lineHeight * 1.5;
+                        ctx.fillText('Asset No:', xStart, yPos);
+                        yPos += lineHeight;
+                        ctx.fillText(assetCode, xStart, yPos);
+                        yPos += lineHeight + (5 * scale);
+                        
+                        // Bold font for details
+                        ctx.font = `bold ${8 * scale}px Arial`;
+                        yPos += lineHeight * 0.5;
+                        const xDetail = 5 * scale;
+                        const maxWidth = baseW - (8 * scale);
+                        
+                        // Helper function to wrap text
+                        const wrapText = (text, maxWidth) => {
+                            const words = text.split(' ');
+                            const lines = [];
+                            let currentLine = '';
+                            
+                            for (let word of words) {
+                                const testLine = currentLine ? currentLine + ' ' + word : word;
+                                const metrics = ctx.measureText(testLine);
+                                
+                                if (metrics.width > maxWidth && currentLine) {
+                                    lines.push(currentLine);
+                                    currentLine = word;
+                                } else {
+                                    currentLine = testLine;
+                                }
+                            }
+                            if (currentLine) {
+                                lines.push(currentLine);
+                            }
+                            return lines;
+                        };
+                        
+                        // Asset Name with wrapping
+                        const assetNameLines = wrapText(`Asset Name: ${description}`, maxWidth);
+                        assetNameLines.forEach(line => {
+                            ctx.fillText(line, xDetail, yPos);
+                            yPos += lineHeight;
+                        });
+                        
+                        // Source with wrapping
+                        const sourceLines = wrapText(`Source: ${source}`, maxWidth);
+                        sourceLines.forEach(line => {
+                            ctx.fillText(line, xDetail, yPos);
+                            yPos += lineHeight;
+                        });
+                        
+                        // Location with wrapping
+                        const locationLines = wrapText(`Location: ${location}`, maxWidth);
+                        locationLines.forEach(line => {
+                            ctx.fillText(line, xDetail, yPos);
+                            yPos += lineHeight;
+                        });
+                        
+                        // Room No with wrapping
+                        const roomNoLines = wrapText(`Room No: ${roomNo}`, maxWidth);
+                        roomNoLines.forEach(line => {
+                            ctx.fillText(line, xDetail, yPos);
+                            yPos += lineHeight;
+                        });
+                        
+                        // Unit with wrapping
+                        const unitLines = wrapText(`Unit: ${businessUnit}`, maxWidth);
+                        unitLines.forEach(line => {
+                            ctx.fillText(line, xDetail, yPos);
+                            yPos += lineHeight;
+                        });
+                        
+                        resolve(canvas.toDataURL('image/png'));
+                    }, 100);
+                } catch (error) {
+                    reject(error);
+                }
+            });
+        }
+        
+        function selectAll() {
+            document.querySelectorAll('.row-checkbox').forEach(cb => {
+                cb.checked = false;
+            });
+
+            getVisibleRowCheckboxes().forEach(cb => {
+                cb.checked = true;
+                selectedRows.add(parseInt(cb.dataset.index));
+            });
+
+            updateSelectedCount();
+        }
+        
+        function deselectAll() {
+            document.querySelectorAll('.row-checkbox').forEach(cb => {
+                cb.checked = false;
+            });
+            selectedRows.clear();
+            document.getElementById('selectAllCheckbox').checked = false;
+            updateSelectedCount();
+        }
+        
+        function toggleSelectAll() {
+            const isChecked = document.getElementById('selectAllCheckbox').checked;
+            if (isChecked) {
+                selectAll();
+            } else {
+                getVisibleRowCheckboxes().forEach(cb => {
+                    cb.checked = false;
+                });
+                updateSelectedCount();
+            }
+        }
+        
+        function updateSelectedCount() {
+            selectedRows.clear();
+            document.querySelectorAll('.row-checkbox:checked').forEach(cb => {
+                selectedRows.add(parseInt(cb.dataset.index));
+            });
+            document.getElementById('selectedCount').textContent = selectedRows.size;
+            updateSelectAllCheckboxForVisible();
+        }
+
+        function getVisibleRowCheckboxes() {
+            return Array.from(document.querySelectorAll('.data-row')).filter(row => row.style.display !== 'none')
+                .map(row => row.querySelector('.row-checkbox'))
+                .filter(Boolean);
+        }
+
+        function updateSelectAllCheckboxForVisible() {
+            const visibleCheckboxes = getVisibleRowCheckboxes();
+            const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+            if (visibleCheckboxes.length === 0) {
+                selectAllCheckbox.checked = false;
+                return;
+            }
+            selectAllCheckbox.checked = visibleCheckboxes.every(cb => cb.checked);
+        }
+        
+        async function printSelected() {
+            if (selectedRows.size === 0) {
+                showStatus('বারকোড স্টিকার প্রিন্ট করার জন্য অ্যাসেট সিলেক্ট করুন!', 'error');
+                return;
+            }
+            
+            showStatus('বারকোড স্টিকার প্রিন্ট প্রস্তুত করছি...', 'info');
+            
+            try {
+                const stickers = [];
+                const indices = Array.from(selectedRows);
+                
+                for (let idx of indices) {
+                    const row = allData[idx];
+                    const imageDataUrl = await createBarcodeSticker(row, 170, 132, 20);
+                    stickers.push(imageDataUrl);
+                }
+                
+                // Create print window
+                const printWindow = window.open('', '', 'width=800,height=600');
+                printWindow.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <title>Asset Barcode Sticker Printer</title>
+                        <style>
+                            @page {
+                                size: 45mm 35mm;
+                                margin: 0;
+                            }
+                            body {
+                                margin: 0;
+                                padding: 0;
+                            }
+                            .sticker {
+                                width: 45mm;
+                                height: 35mm;
+                                page-break-after: always;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                            }
+                            .sticker img {
+                                width: 45mm;
+                                height: 35mm;
+                                object-fit: contain;
+                            }
+                            @media print {
+                                .sticker {
+                                    page-break-after: always;
+                                }
+                            }
+                        </style>
+                    </head>
+                    <body>
+                `);
+                
+                stickers.forEach(stickerData => {
+                    printWindow.document.write(`
+                        <div class="sticker">
+                            <img src="${stickerData}" />
+                        </div>
+                    `);
+                });
+                
+                printWindow.document.write(`
+                    <\/body>
+                    <\/html>
+                `);
+                
+                printWindow.document.close();
+                
+                setTimeout(() => {
+                    printWindow.focus();
+                    printWindow.print();
+                    printWindow.close();
+                }, 500);
+                
+                showStatus(`✓ ${stickers.length} টি বারকোড স্টিকার প্রিন্ট এর জন্য প্রস্তুত`, 'success');
+            } catch (error) {
+                showStatus('প্রিন্টিং ত্রুটি: ' + error.message, 'error');
+            }
+        }
+        
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('fileStatus');
+            statusDiv.textContent = message;
+            statusDiv.className = 'status-message show status-' + type;
+            
+            if (type !== 'error') {
+                setTimeout(() => {
+                    statusDiv.classList.remove('show');
+                }, 5000);
+            }
+        }
+        
+        function filterTable() {
+            const searchValue = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('.data-row');
+            const useAllColumns = selectedColumns.has('ALL');
+            const colsToSearch = useAllColumns ? [] : Array.from(selectedColumns);
+            
+            rows.forEach(row => {
+                let matchFound = false;
+                const cells = row.querySelectorAll('td[data-searchable]');
+                
+                cells.forEach(cell => {
+                    const colName = cell.dataset.col;
+                    if (useAllColumns || colsToSearch.includes(colName)) {
+                        if (cell.textContent.toLowerCase().includes(searchValue)) {
+                            matchFound = true;
+                        }
+                    }
+                });
+                
+                if (searchValue === '' || matchFound) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+            
+            updateResultCount();
+        }
+
+        function initColumnFilter(columns) {
+            const optionsContainer = document.getElementById('columnFilterOptions');
+            const allCheckbox = document.getElementById('columnAllCheckbox');
+            optionsContainer.innerHTML = '';
+            selectedColumns = new Set(['ALL']);
+            allCheckbox.checked = true;
+            document.getElementById('columnFilterLabel').textContent = 'All';
+            
+            columns.forEach(cfg => {
+                if (!cfg || !cfg.key) return;
+                const id = `col-${cfg.key.replace(/\s+/g, '-')}`;
+                const wrapper = document.createElement('label');
+                wrapper.style.display = 'flex';
+                wrapper.style.gap = '8px';
+                wrapper.style.alignItems = 'center';
+                wrapper.style.padding = '6px 4px';
+                wrapper.innerHTML = `<input type="checkbox" id="${id}" data-col="${cfg.key}" checked onchange="handleColumnCheckboxChange('${cfg.key}', this.checked)"> ${cfg.label}`;
+                optionsContainer.appendChild(wrapper);
+            });
+        }
+
+        function handleColumnCheckboxChange(col, isChecked) {
+            if (isChecked) {
+                selectedColumns.delete('ALL');
+                selectedColumns.add(col);
+            } else {
+                selectedColumns.delete(col);
+            }
+            normalizeColumnSelection();
+            updateColumnLabel();
+            filterTable();
+        }
+
+        function toggleAllColumns(checkbox) {
+            const optionChecks = document.querySelectorAll('#columnFilterOptions input[type="checkbox"]');
+            if (checkbox.checked) {
+                selectedColumns = new Set(['ALL']);
+                optionChecks.forEach(cb => cb.checked = true);
+            } else {
+                selectedColumns.clear();
+                optionChecks.forEach(cb => cb.checked = false);
+            }
+            updateColumnLabel();
+            filterTable();
+        }
+
+        function normalizeColumnSelection() {
+            const optionChecks = document.querySelectorAll('#columnFilterOptions input[type="checkbox"]');
+            const allCheckbox = document.getElementById('columnAllCheckbox');
+            const allSelected = Array.from(optionChecks).every(cb => cb.checked);
+            if (allSelected || selectedColumns.size === 0) {
+                selectedColumns = new Set(['ALL']);
+                optionChecks.forEach(cb => cb.checked = true);
+                allCheckbox.checked = true;
+            } else {
+                allCheckbox.checked = false;
+            }
+        }
+
+        function updateColumnLabel() {
+            const label = document.getElementById('columnFilterLabel');
+            if (selectedColumns.has('ALL')) {
+                label.textContent = 'All';
+                return;
+            }
+            const labels = Array.from(selectedColumns).map(key => {
+                const match = searchColumnConfig.find(cfg => cfg.key === key);
+                return match ? match.label : key;
+            });
+            label.textContent = labels.join(', ');
+        }
+
+        function toggleColumnDropdown() {
+            const dropdown = document.getElementById('columnFilterDropdown');
+            dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+        }
+
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('columnFilterDropdown');
+            const button = document.getElementById('columnFilterButton');
+            if (!dropdown || !button) return;
+            if (!dropdown.contains(e.target) && !button.contains(e.target)) {
+                dropdown.style.display = 'none';
+            }
+        });
+        
+        function updateResultCount() {
+            const visibleRows = Array.from(document.querySelectorAll('.data-row')).filter(
+                row => row.style.display !== 'none'
+            ).length;
+            const totalRows = document.querySelectorAll('.data-row').length;
+
+            document.getElementById('totalRows').textContent = visibleRows;
+            updateSelectAllCheckboxForVisible();
+            
+            const countSpan = document.getElementById('resultCount');
+            if (!countSpan) return;
+            if (visibleRows === totalRows) {
+                countSpan.textContent = `মোট ${totalAssetRows} টি অ্যাসেট দেখাচ্ছে`;
+            } else {
+                countSpan.textContent = `${visibleRows} টি / ${totalAssetRows} টি অ্যাসেট দেখাচ্ছে`;
+            }
+        }
+        
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            filterTable();
+        }
+
+        function toggleDeveloperInfo() {
+            const devInfo = document.getElementById('headerDevInfo');
+            const loveBtn = document.getElementById('devLoveBtn');
+            if (!devInfo || !loveBtn) return;
+
+            loveBtn.classList.add('hidden');
+            devInfo.classList.add('show');
+            loveBtn.setAttribute('aria-expanded', 'true');
+
+            if (developerInfoTimer) {
+                clearTimeout(developerInfoTimer);
+            }
+
+            developerInfoTimer = setTimeout(() => {
+                devInfo.classList.remove('show');
+                loveBtn.classList.remove('hidden');
+                loveBtn.setAttribute('aria-expanded', 'false');
+                developerInfoTimer = null;
+            }, 10000);
+        }
+    </script>
+</body>
+</html>
